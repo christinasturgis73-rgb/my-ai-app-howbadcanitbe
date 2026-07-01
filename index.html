@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>✨ Data Alchemy · CSV Scatter & Stats</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Papa Parse -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #f0f4ff 0%, #e6edf9 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+        }
+        .app {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 3.5rem;
+            padding: 2.5rem 2.8rem;
+            box-shadow: 0 25px 50px -10px rgba(0, 20, 40, 0.25), inset 0 1px 2px rgba(255,255,255,0.6);
+            border: 1px solid rgba(255,255,255,0.5);
+            transition: all 0.2s;
+        }
+        /* header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 1.8rem;
+        }
+        .header-left h1 {
+            font-size: 2.6rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #0b1e33, #1e3a6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-left h1 i {
+            background: rgba(59, 130, 246, 0.15);
+            padding: 10px 14px;
+            border-radius: 60px;
+            font-size: 1.8rem;
+            -webkit-text-fill-color: #2563eb;
+            background: linear-gradient(145deg, #dbeafe, #b3d0ff);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .header-left .sub {
+            font-size: 1rem;
+            color: #2c3e5c;
+            font-weight: 400;
+            margin-top: 0.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 4px solid #3b82f6;
+            padding-left: 1.2rem;
+            background: rgba(255,255,255,0.3);
+            border-radius: 0 40px 40px 0;
+            backdrop-filter: blur(4px);
+        }
+        .upload-badge {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(6px);
+            border-radius: 80px;
+            padding: 0.6rem 1.8rem;
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .file-label {
+            background: #ffffff;
+            padding: 0.5rem 1.6rem;
+            border-radius: 60px;
+            font-weight: 500;
+            color: #1e293b;
+            border: 1px solid #d4dfed;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            font-size: 0.95rem;
+        }
+        .file-label:hover {
+            background: #f8fcff;
+            border-color: #8ba9d4;
+            transform: scale(1.02);
+        }
+        #file-input { display: none; }
+        .file-status {
+            font-weight: 450;
+            color: #1e3a5f;
+            background: rgba(255,255,255,0.5);
+            padding: 0.3rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(4px);
+        }
+        .row-badge {
+            background: #e2ebf6;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #1e3a5f;
+            font-weight: 500;
+        }
+        /* controls */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 1rem 1.8rem;
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(12px);
+            padding: 1.4rem 2rem;
+            border-radius: 3rem;
+            margin: 1.8rem 0 2rem;
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 8px 20px rgba(0, 20, 40, 0.06);
+        }
+        .ctrl-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1 1 160px;
+        }
+        .ctrl-group label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #2c4a6e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ctrl-group select {
+            background: white;
+            border: 1px solid #d0ddee;
+            padding: 0.6rem 1.2rem;
+            border-radius: 60px;
+            font-size: 0.9rem;
+            min-width: 140px;
+            color: #0b1e33;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.01);
+        }
+        .ctrl-group select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+        .ctrl-group select[multiple] {
+            min-height: 44px;
+            padding: 0.3rem 0.8rem;
+        }
+        .btn-primary {
+            background: linear-gradient(145deg, #2563eb, #1d4ed8);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.7rem 2.4rem;
+            border-radius: 60px;
+            font-size: 1rem;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+            cursor: pointer;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: scale(0.97) translateY(-2px);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.4);
+            background: linear-gradient(145deg, #1d4ed8, #2563eb);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .error-chip {
+            background: #fee9e7;
+            color: #b91c1c;
+            padding: 0.2rem 1.2rem;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #fecac5;
+        }
+        /* chart */
+        .chart-card {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 2.5rem;
+            padding: 1.2rem 1.2rem 0.2rem;
+            margin: 1.5rem 0 2rem;
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 12px 30px -8px rgba(0, 20, 30, 0.08);
+        }
+        #scatterplot {
+            max-height: 440px;
+            max-width: 100%;
+        }
+        /* stats dashboard */
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.2rem;
+            margin: 1.2rem 0 0.2rem;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            padding: 1.2rem 1.4rem;
+            border: 1px solid rgba(255,255,255,0.6);
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+        }
+        .stat-card:hover {
+            background: rgba(255,255,255,0.8);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(0, 20, 40, 0.08);
+        }
+        .stat-card .label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #3d5a7a;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #0b1e33;
+            margin-top: 4px;
+            letter-spacing: -0.01em;
+            word-break: break-word;
+        }
+        .stat-card .value small {
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: #3d5a7a;
+        }
+        .stat-card .line-preview {
+            font-size: 0.95rem;
+            font-weight: 500;
+            background: rgba(37, 99, 235, 0.06);
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            display: inline-block;
+            margin-top: 4px;
+            color: #1e3a6b;
+        }
+        .footnote {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #4e6e90;
+            opacity: 0.8;
+            border-top: 1px solid rgba(100, 130, 180, 0.15);
+            padding-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .footnote i {
+            margin-right: 6px;
+            color: #3b82f6;
+        }
+        .glow-text {
+            background: linear-gradient(145deg, #1e3a6b, #2563eb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* responsive */
+        @media (max-width: 700px) {
+            .app { padding: 1.8rem 1.2rem; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .controls { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <div class="header">
+        <div class="header-left">
+            <h1><i class="fas fa-chart-line"></i> Data Alchemy</h1>
+            <div class="sub"><i class="fas fa-arrow-right" style="color:#3b82f6;"></i> Upload CSV · choose response & explanatory variables</div>
+        </div>
+        <div class="upload-badge">
+            <label class="file-label" for="file-input"><i class="fas fa-cloud-upload-alt"></i> Upload CSV</label>
+            <input type="file" id="file-input" accept=".csv" />
+            <span class="file-status" id="file-status"><i class="far fa-file"></i> No file</span>
+            <span class="row-badge" id="row-count"><i class="far fa-list-alt"></i> 0</span>
+        </div>
+    </div>
+
+    <!-- controls -->
+    <div class="controls" id="controls">
+        <div class="ctrl-group">
+            <label><i class="fas fa-bullseye" style="color:#2563eb;"></i> Response (Y)</label>
+            <select id="response-select" disabled><option value="">— upload CSV —</option></select>
+        </div>
+        <div class="ctrl-group">
+            <label><i class="fas fa-ruler-combined" style="color:#2563eb;"></i> Explanatory (X) · multiple</label>
+            <select id="explanatory-select" multiple size="1" disabled style="min-width:160px;"></select>
+            <span style="font-size:0.65rem; color:#3d5a7a; margin-left:0.2rem;"><i class="far fa-keyboard"></i> Ctrl+click for multiple</span>
+        </div>
+        <button class="btn-primary" id="analyze-btn" disabled><i class="fas fa-wand-magic-sparkles"></i> Analyze</button>
+        <div id="error-display" class="error-chip"><i class="fas fa-circle-exclamation"></i> <span id="error-msg"></span></div>
+    </div>
+
+    <!-- chart -->
+    <div class="chart-card">
+        <canvas id="scatterplot" width="800" height="400"></canvas>
+    </div>
+
+    <!-- stats -->
+    <div class="stats-dashboard" id="stats-grid">
+        <div class="stat-card"><div class="label"><i class="fas fa-database"></i> Observations</div><div class="value" id="stat-n">—</div></div>
+        <div class="stat-card"><div class="label"><i class="fas fa-arrows-left-right"></i> Correlation (r)</div><div class="value" id="stat-r">—</div></div>
+        <div class="stat-card"><div class="label"><i class="fas fa-chart-pie"></i> R²</div><div class="value" id="stat-r2">—</div></div>
+        <div class="stat-card"><div class="label"><i class="fas fa-function"></i> Regression line</div><div class="value" id="stat-line" style="font-size:1.2rem;">y = —</div></div>
+    </div>
+
+    <div class="footnote">
+        <span><i class="fas fa-circle" style="color:#3b82f6;"></i> Scatter with regression lines</span>
+        <span><i class="fas fa-arrows-spin"></i> Multiple X variables shown as series</span>
+        <span><i class="fas fa-arrow-trend-up"></i> Linear fit (OLS)</span>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----- state -----
+        let rawData = [];
+        let headers = [];
+        let numericColumns = [];
+        let chartInstance = null;
+
+        // DOM refs
+        const fileInput = document.getElementById('file-input');
+        const fileStatus = document.getElementById('file-status');
+        const rowCountSpan = document.getElementById('row-count');
+        const responseSelect = document.getElementById('response-select');
+        const explanatorySelect = document.getElementById('explanatory-select');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const errorDisplay = document.getElementById('error-display');
+        const errorMsg = document.getElementById('error-msg');
+
+        const statN = document.getElementById('stat-n');
+        const statR = document.getElementById('stat-r');
+        const statR2 = document.getElementById('stat-r2');
+        const statLine = document.getElementById('stat-line');
+
+        const ctx = document.getElementById('scatterplot').getContext('2d');
+
+        // ----- helpers -----
+        function showError(msg) {
+            if (msg) {
+                errorDisplay.style.display = 'flex';
+                errorMsg.textContent = msg;
+            } else {
+                errorDisplay.style.display = 'none';
+                errorMsg.textContent = '';
+            }
+        }
+
+        function resetUI() {
+            responseSelect.innerHTML = '<option value="">— upload CSV —</option>';
+            explanatorySelect.innerHTML = '';
+            responseSelect.disabled = true;
+            explanatorySelect.disabled = true;
+            analyzeBtn.disabled = true;
+            statN.textContent = '—';
+            statR.textContent = '—';
+            statR2.textContent = '—';
+            statLine.innerHTML = 'y = —';
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+            showError(null);
+        }
+
+        function detectNumericColumns(data, headers) {
+            if (!data || data.length === 0) return [];
+            const colSets = {};
+            headers.forEach(h => { colSets[h] = []; });
+            data.forEach(row => {
+                headers.forEach(h => {
+                    const val = row[h];
+                    if (val !== undefined && val !== null && val !== '') colSets[h].push(val);
+                });
+            });
+            const numeric = [];
+            headers.forEach(h => {
+                const values = colSets[h];
+                if (values.length === 0) return;
+                let numCount = 0;
+                for (let v of values) {
+                    if (!isNaN(parseFloat(v))) numCount++;
+                }
+                if (numCount / values.length >= 0.7) numeric.push(h);
+            });
+            return numeric;
+        }
+
+        function loadCSV(file) {
+            resetUI();
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                trimHeaders: true,
+                transformHeader: (h) => h.trim(),
+                complete: function(results) {
+                    if (results.errors.length > 0) {
+                        showError('Parse error: ' + results.errors[0].message);
+                        return;
+                    }
+                    if (!results.data || results.data.length === 0) {
+                        showError('CSV is empty.');
+                        return;
+                    }
+                    const metaHeaders = results.meta.fields || Object.keys(results.data[0]);
+                    if (!metaHeaders || metaHeaders.length === 0) {
+                        showError('No headers found.');
+                        return;
+                    }
+                    const filtered = results.data.filter(row => Object.values(row).some(v => v !== undefined && v !== null && v.trim() !== ''));
+                    if (filtered.length === 0) {
+                        showError('No data rows after cleaning.');
+                        return;
+                    }
+                    rawData = filtered;
+                    headers = metaHeaders;
+                    fileStatus.innerHTML = `<i class="fas fa-check-circle" style="color:#22c55e;"></i> ${file.name}`;
+                    rowCountSpan.textContent = filtered.length;
+
+                    numericColumns = detectNumericColumns(filtered, headers);
+                    if (numericColumns.length === 0) {
+                        showError('No numeric columns found. Check data.');
+                        return;
+                    }
+                    populateSelects(numericColumns);
+                    showError(null);
+                },
+                error: function(err) { showError('CSV parse: ' + err.message); }
+            });
+        }
+
+        function populateSelects(numericCols) {
+            responseSelect.innerHTML = '';
+            numericCols.forEach(col => {
+                const opt = document.createElement('option');
+                opt.value = col; opt.textContent = col;
+                responseSelect.appendChild(opt);
+            });
+            explanatorySelect.innerHTML = '';
+            numericCols.forEach(col => {
+                const opt = document.createElement('option');
+                opt.value = col; opt.textContent = col;
+                explanatorySelect.appendChild(opt);
+            });
+            if (numericCols.length >= 1) responseSelect.value = numericCols[0];
+            if (numericCols.length >= 2) {
+                for (let opt of explanatorySelect.options) {
+                    if (opt.value === numericCols[1]) opt.selected = true;
+                }
+            } else if (numericCols.length === 1) {
+                explanatorySelect.options[0].selected = true;
+            }
+            responseSelect.disabled = false;
+            explanatorySelect.disabled = false;
+            analyzeBtn.disabled = false;
+        }
+
+        // ----- stats & regression -----
+        function computeStats(responseCol, explanatoryCols) {
+            const yValues = [];
+            const xValuesMap = {};
+            explanatoryCols.forEach(col => { xValuesMap[col] = []; });
+
+            rawData.forEach(row => {
+                const y = parseFloat(row[responseCol]);
+                if (isNaN(y)) return;
+                let allValid = true;
+                const xVals = {};
+                explanatoryCols.forEach(col => {
+                    const x = parseFloat(row[col]);
+                    if (isNaN(x)) { allValid = false; }
+                    xVals[col] = x;
+                });
+                if (!allValid) return;
+                yValues.push(y);
+                explanatoryCols.forEach(col => { xValuesMap[col].push(xVals[col]); });
+            });
+
+            if (yValues.length < 2) return { error: 'Need at least 2 complete cases.' };
+            const n = yValues.length;
+
+            const results = explanatoryCols.map(col => {
+                const xVals = xValuesMap[col];
+                if (xVals.length !== n) return { col, error: 'mismatch' };
+                const meanX = xVals.reduce((a,b) => a+b, 0) / n;
+                const meanY = yValues.reduce((a,b) => a+b, 0) / n;
+                let num = 0, denX = 0, denY = 0;
+                for (let i=0; i<n; i++) {
+                    const dx = xVals[i] - meanX;
+                    const dy = yValues[i] - meanY;
+                    num += dx * dy;
+                    denX += dx * dx;
+                    denY += dy * dy;
+                }
+                const slope = denX !== 0 ? num / denX : 0;
+                const intercept = meanY - slope * meanX;
+                const r = (denX !== 0 && denY !== 0) ? num / Math.sqrt(denX * denY) : 0;
+                const r2 = r * r;
+                return { col, slope, intercept, r, r2, n, meanX, meanY };
+            });
+
+            const primary = results[0];
+            if (!primary || primary.error) return { error: 'Could not compute stats.' };
+            return { n, primary, all: results, explanatoryCols };
+        }
+
+        // ----- render chart & stats -----
+        function renderAnalysis() {
+            const response = responseSelect.value;
+            const selectedOptions = explanatorySelect.selectedOptions;
+            const explanatoryCols = Array.from(selectedOptions).map(opt => opt.value);
+            if (!response) { showError('Select a response variable.'); return; }
+            if (explanatoryCols.length === 0) { showError('Select at least one explanatory variable.'); return; }
+            showError(null);
+
+            const statsResult = computeStats(response, explanatoryCols);
+            if (statsResult.error) { showError(statsResult.error); return; }
+
+            const { n, primary, all, explanatoryCols: expCols } = statsResult;
+
+            statN.textContent = n;
+            statR.textContent = primary.r.toFixed(4);
+            statR2.textContent = primary.r2.toFixed(4);
+            statLine.innerHTML = `y = ${primary.slope.toFixed(3)}·x + ${primary.intercept.toFixed(3)} <span style="font-size:0.7rem; font-weight:400; color:#3d5a7a;"> (${primary.col})</span>`;
+
+            // prepare datasets
+            const datasets = [];
+            const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
+            expCols.forEach((col, idx) => {
+                const points = [];
+                rawData.forEach(row => {
+                    const x = parseFloat(row[col]);
+                    const y = parseFloat(row[response]);
+                    if (!isNaN(x) && !isNaN(y)) points.push({ x, y });
+                });
+                if (points.length === 0) return;
+                const color = colors[idx % colors.length];
+                datasets.push({
+                    label: col,
+                    data: points,
+                    backgroundColor: color,
+                    borderColor: color,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBorderColor: 'white',
+                    pointBorderWidth: 1.5,
+                    showLine: false,
+                    order: 1,
+                });
+            });
+
+            // regression lines
+            all.forEach((res, idx) => {
+                if (!res || res.error) return;
+                const col = res.col;
+                const xVals = rawData.map(row => parseFloat(row[col])).filter(v => !isNaN(v));
+                if (xVals.length < 2) return;
+                const xMin = Math.min(...xVals);
+                const xMax = Math.max(...xVals);
+                const y1 = res.slope * xMin + res.intercept;
+                const y2 = res.slope * xMax + res.intercept;
+                const color = colors[idx % colors.length];
+                datasets.push({
+                    label: `regression (${col})`,
+                    data: [{ x: xMin, y: y1 }, { x: xMax, y: y2 }],
+                    borderColor: color,
+                    backgroundColor: color,
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    fill: false,
+                    type: 'line',
+                    order: 0,
+                    showLine: true,
+                    borderDash: [6, 4],
+                });
+            });
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `📊  ${response}  ·  ${expCols.join(' & ')}`,
+                            font: { size: 18, weight: '500' },
+                            color: '#0b1e33',
+                            padding: { bottom: 20 }
+                        },
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, padding: 16, font: { size: 12 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const label = ctx.dataset.label || '';
+                                    const raw = ctx.raw;
+                                    return `${label}  (${raw.x.toFixed(2)}, ${raw.y.toFixed(2)})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: expCols.length === 1 ? expCols[0] : 'explanatory variables', font: { weight: '500' } },
+                            grid: { color: 'rgba(0,0,0,0.04)' },
+                            ticks: { color: '#2c3e5c' }
+                        },
+                        y: {
+                            title: { display: true, text: response, font: { weight: '500' } },
+                            grid: { color: 'rgba(0,0,0,0.04)' },
+                            ticks: { color: '#2c3e5c' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ----- events -----
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+                showError('Please upload a CSV file.');
+                return;
+            }
+            loadCSV(file);
+            fileInput.value = '';
+        });
+
+        analyzeBtn.addEventListener('click', renderAnalysis);
+
+        resetUI();
+    })();
+</script>
+</body>
+</html>
